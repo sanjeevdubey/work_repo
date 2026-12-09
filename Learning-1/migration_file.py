@@ -2,7 +2,7 @@
 Rows matching all imported column values already in the table are skipped.
 Install: pip install pandas psycopg2-binary openpyxl
 Set PGHOST, PGPORT, PGDATABASE, PGUSER, and PGPASSWORD, then run:
-	python migration_file.py /Work_Space/Learning-1/ --batch-size 5000
+	python migration_file.py /Work_Space/work_repo/Learning-1 --batch-size 5000
 """
 
 import argparse
