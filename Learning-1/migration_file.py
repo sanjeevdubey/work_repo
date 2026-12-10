@@ -1,11 +1,5 @@
-"""Import CSV and Excel files into PostgreSQL tables named after their folders.
-Rows matching all imported column values already in the table are skipped.
-Install: pip install pandas psycopg2-binary openpyxl
-Set PGHOST, PGPORT, PGDATABASE, PGUSER, and PGPASSWORD, then run:
-	python migration_file.py /Work_Space/work_repo/Learning-1 --batch-size 5000
-"""
+"""Import files from immediate subfolders of source_files into matching tables."""
 
-import argparse
 import os
 import re
 import shutil
@@ -15,9 +9,12 @@ import pandas as pd
 import psycopg2
 from psycopg2 import sql
 from psycopg2.extras import execute_values
-#Define the supported file extensions for import
-SUPPORTED_EXTENSIONS = {".csv", ".xlsx", ".xls", ".xlsm"}
 
+BASE_DIR = Path(__file__).resolve().parent
+SOURCE_ROOT = BASE_DIR / "source_files"
+ARCHIVE_ROOT = SOURCE_ROOT / "archive"
+BATCH_SIZE = 5000
+SUPPORTED_EXTENSIONS = {".csv", ".xlsx", ".xls", ".xlsm"}
 
 
 #########Function code started from here#########
@@ -47,6 +44,7 @@ def clean_columns(columns):
 
 def ensure_table(cursor, table_name, columns):
 	table = sql.Identifier(table_name)
+	print(table)
 	if not columns:
 		return
 	definitions = sql.SQL(", ").join(
@@ -140,23 +138,17 @@ def process_file(connection, path, table_name, batch_size):
 
 
 def main():
-	load_dotenv()
-	#root = Path(os.getenv("ROOT_PATH", "/Work_Space/Learning-1/"))
-	parser = argparse.ArgumentParser(description=__doc__)
-	parser.add_argument("root", type=Path, help="Root containing table folders")
-	parser.add_argument("--batch-size", type=int, default=5000)
-	parser.add_argument("--archive-name", default="archive")
-	args = parser.parse_args()
-	root = args.root.expanduser().resolve()
+	load_dotenv(BASE_DIR / ".env")
+	root = SOURCE_ROOT.resolve()
 	if not root.is_dir():
-		parser.error(f"Input directory does not exist: {root}")
-	if args.batch_size < 1:
-		parser.error("--batch-size must be greater than zero")
-	print("Batch size:", parser.parse_args().batch_size)
+		raise RuntimeError(f"Source directory does not exist: {root}")
+	if BATCH_SIZE < 1:
+		raise RuntimeError("BATCH_SIZE must be greater than zero")
+	print(f"Source path: {root}")
+	print(f"Batch size: {BATCH_SIZE}")
 
-	archive = root / args.archive_name
+	archive = ARCHIVE_ROOT.resolve()
 	archive.mkdir(parents=True, exist_ok=True)
-	#print(os.getenv("DB_HOST"))
 	connection = psycopg2.connect(
 		host=os.getenv("DB_HOST"),
 		port=os.getenv("DB_PORT"),
@@ -186,7 +178,7 @@ def main():
 
 		for index, (path, folder, table_name) in enumerate(files, 1):
 			print(f"[{index}/{len(files)}] {path} -> table {table_name}", flush=True)
-			rows = process_file(connection, path, table_name, args.batch_size)
+			rows = process_file(connection, path, table_name, BATCH_SIZE)
 			destination = archive / folder.name / path.relative_to(folder)
 			destination.parent.mkdir(parents=True, exist_ok=True)
 			if destination.exists():
