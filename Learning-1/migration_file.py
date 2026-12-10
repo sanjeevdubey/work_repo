@@ -17,8 +17,6 @@ from psycopg2 import sql
 from psycopg2.extras import execute_values
 #Define the supported file extensions for import
 SUPPORTED_EXTENSIONS = {".csv", ".xlsx", ".xls", ".xlsm"}
-
-
 def identifier(value, fallback):
 	name = re.sub(r"\W+", "_", str(value).strip().lower()).strip("_")
 	if not name:
